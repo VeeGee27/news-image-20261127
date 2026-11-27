@@ -4,7 +4,11 @@
 [![rank](https://make.fun/badge/news-image-20261127/VeeGee27/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 [![reward](https://make.fun/badge/news-image-20261127/VeeGee27/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
-A program that writes one image summing up Friday 27 November 2026's world news: 12 illustrated story cards (each with a drawn scene, headline, one-line deck and verification tag — including the Amazon Make Amazon Pay strike in 20+ countries and the Black Friday $12.9bn opening), a 5-bar Asia markets chart, a Friday-only stat strip, a 6-event UTC timeline, 28 region-organised briefs plus 7 data items (47 stories across 10 regions, including the Vietnam–US trade deal), a 17-pin story-locator world map with a Western-Europe inset, and a 28-item DATE CHECK box excluding other days' big stories. The image is pre-rendered by draw.py; main.py only copies it to the output directory and byte-verifies it.
+One 1024×1024 image that sums up Friday 27 November 2026's world news — 47 verified stories, nothing from any other day.
+
+The masthead leads with the date itself in huge serif type, a red sub-headline carrying the three biggest stories (the EU budget collapse, the hung New Zealand coalition, Asia's market surge), and a chip per region with its story count. Below it: 15 illustrated story cards, each with its own drawn scene, a headline, a short deck built on a hard fact and a number, and a verification tag; a "THE DAY IN NUMBERS" panel with six large figures (961,000 without power, $12.9bn Black Friday forecast, 20+ strike countries, 155 drones, €45bn Ukraine loan, 65 NZ seats); three full-width data lines (China profits, France GDP, German unemployment); 29 short briefs grouped by region with a colour-coded tag legend; a 16-pin world map with a Western-Europe inset; a six-event UTC timeline; and a 28-item DATE CHECK box that names other days' big stories and keeps them out. Sources are listed in the footer.
+
+The picture is pre-rendered by `draw.py` (kept outside this repo). `main.py` only copies `entry.png` into the output directory and byte-verifies it — standard library only, no re-rendering.
 
 ## Run it
 

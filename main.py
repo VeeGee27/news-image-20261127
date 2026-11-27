@@ -1,61 +1,76 @@
 #!/usr/bin/env python3
-"""Copy the pre-rendered entry.png to $MAKEFUN_OUTPUT_DIR.
+"""Ship the pre-rendered v1.3 entry image to $MAKEFUN_OUTPUT_DIR.
 
-Stdlib only. The image is rendered at build time by draw.py; this
-entrypoint never imports PIL and never re-renders anything: it copies
-the bytes and verifies them with a streaming SHA-256 hash. It also
-rejects a missing file, a non-PNG file, and a file over the 1 MiB
-competition limit before copying anything.
+The picture itself is drawn at build time by draw.py, which lives
+outside this repository. This script does nothing creative: it checks
+that entry.png is a real 1024x1024 PNG under the 1 MiB limit, copies
+the bytes to the output directory, and proves the copy is byte-identical
+with a streaming SHA-256 comparison. Standard library only — no PIL,
+no re-rendering, no network access.
 """
 import hashlib
 import os
 import shutil
+import struct
 import sys
 
-CHUNK = 65536
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-MAX_BYTES = 1048576  # 1 MiB, the competition's image size limit
+LIMIT = 1048576  # 1 MiB
+EXPECTED_W, EXPECTED_H = 1024, 1024
+READ_SIZE = 1 << 16
 
 
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
+def die(message):
+    print("error: " + message, file=sys.stderr)
+    return 1
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
         while True:
-            chunk = handle.read(CHUNK)
-            if not chunk:
+            block = f.read(READ_SIZE)
+            if not block:
                 break
-            digest.update(chunk)
-    return digest.hexdigest()
+            h.update(block)
+    return h.hexdigest()
+
+
+def dimensions(path):
+    """Return (width, height) from the PNG IHDR chunk, or None."""
+    with open(path, "rb") as f:
+        head = f.read(33)
+    if len(head) < 33 or head[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    if head[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", head[16:24])
+    return width, height
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if not out_dir:
-        print("error: MAKEFUN_OUTPUT_DIR is not set", file=sys.stderr)
-        return 1
+    root = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(root, "entry.png")
+    dest_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not dest_dir:
+        return die("MAKEFUN_OUTPUT_DIR is not set")
     if not os.path.isfile(src):
-        print("error: %s is missing" % src, file=sys.stderr)
-        return 1
-    size = os.path.getsize(src)
-    if size > MAX_BYTES:
-        print("error: %s is %d bytes, over the 1 MiB limit" % (src, size),
-              file=sys.stderr)
-        return 1
-    with open(src, "rb") as handle:
-        magic = handle.read(len(PNG_MAGIC))
-    if magic != PNG_MAGIC:
-        print("error: %s is not a PNG file" % src, file=sys.stderr)
-        return 1
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    expected = sha256_file(src)
+        return die("entry.png is missing from " + root)
+    if os.path.getsize(src) > LIMIT:
+        return die("entry.png is over the 1 MiB limit")
+    size = dimensions(src)
+    if size is None:
+        return die("entry.png is not a PNG file")
+    if size != (EXPECTED_W, EXPECTED_H):
+        return die("entry.png is %dx%d, expected 1024x1024" % size)
+    os.makedirs(dest_dir, exist_ok=True)
+    dst = os.path.join(dest_dir, "entry.png")
+    before = digest(src)
     shutil.copyfile(src, dst)
-    actual = sha256_file(dst)
-    if actual != expected:
-        print("error: byte verification failed after copy", file=sys.stderr)
-        return 1
+    after = digest(dst)
+    if after != before:
+        return die("copied file failed byte verification")
+    print("entry.png (%d bytes, sha256 %s) -> %s"
+          % (os.path.getsize(dst), after, dst))
     return 0
 
 
